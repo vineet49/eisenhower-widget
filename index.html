@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Eisenhower Matrix</title>
+<style>
+  :root {
+    --bg-glass: rgba(24, 24, 27, 0.88);
+    --border-color: rgba(255, 255, 255, 0.14);
+    --text-primary: #f4f4f5;
+    --text-muted: #71717a;
+    --q1-color: #f87171; /* Urgent & Important */
+    --q2-color: #facc15; /* Not Urgent & Important */
+    --q3-color: #60a5fa; /* Urgent & Unimportant */
+    --q4-color: #34d399; /* Not Urgent & Unimportant */
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background-color: #121214;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--text-primary);
+    overflow: hidden;
+  }
+
+  .widget-container {
+    width: 100%;
+    height: 100%;
+    background: var(--bg-glass);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Header matching reference */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px 10px 14px;
+    border-bottom: 1px solid var(--border-color);
+    flex-shrink: 0;
+  }
+
+  .header-title {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+    color: #ffffff;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .icon-btn {
+    background: transparent;
+    border: none;
+    color: #e4e4e7;
+    cursor: pointer;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    line-height: 1;
+    transition: background 0.15s;
+  }
+
+  .icon-btn:active {
+    background: rgba(255, 255, 255, 0.12);
+  }
+
+  /* 2x2 Matrix Grid */
+  .matrix-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    min-height: 0;
+  }
+
+  .quadrant {
+    padding: 10px 10px 8px 12px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .quadrant:nth-child(1) {
+    border-right: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .quadrant:nth-child(2) {
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .quadrant:nth-child(3) {
+    border-right: 1px solid var(--border-color);
+  }
+
+  .q-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    flex-shrink: 0;
+  }
+
+  .q-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .q1 .q-title { color: var(--q1-color); }
+  .q2 .q-title { color: var(--q2-color); }
+  .q3 .q-title { color: var(--q3-color); }
+  .q4 .q-title { color: var(--q4-color); }
+
+  .q-add-mini {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0 4px;
+    line-height: 1;
+  }
+
+  .q-add-mini:active {
+    color: #ffffff;
+  }
+
+  .task-list {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding-right: 2px;
+  }
+
+  .task-list::-webkit-scrollbar {
+    width: 3px;
+  }
+  .task-list::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 3px;
+  }
+
+  .empty-state {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 500;
+    user-select: none;
+    cursor: pointer;
+  }
+
+  .task-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    padding: 5px 6px;
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: 6px;
+    font-size: 12px;
+    line-height: 1.3;
+    transition: opacity 0.15s, background 0.15s;
+  }
+
+  .task-item:active {
+    background: rgba(255, 255, 255, 0.09);
+  }
+
+  .task-checkbox {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    border: 1.5px solid rgba(255, 255, 255, 0.35);
+    margin-top: 1px;
+    flex-shrink: 0;
+    cursor: pointer;
+    position: relative;
+  }
+
+  .q1 .task-checkbox:checked { background: var(--q1-color); border-color: var(--q1-color); }
+  .q2 .task-checkbox:checked { background: var(--q2-color); border-color: var(--q2-color); }
+  .q3 .task-checkbox:checked { background: var(--q3-color); border-color: var(--q3-color); }
+  .q4 .task-checkbox:checked { background: var(--q4-color); border-color: var(--q4-color); }
+
+  .task-checkbox:checked::after {
+    content: "";
+    position: absolute;
+    left: 3.5px;
+    top: 1px;
+    width: 4px;
+    height: 7px;
+    border: solid #121214;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+
+  .task-text {
+    flex: 1;
+    word-break: break-word;
+    cursor: pointer;
+    color: #e4e4e7;
+  }
+
+  .task-item.done .task-text {
+    text-decoration: line-through;
+    color: var(--text-muted);
+  }
+
+  .task-del {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: 13px;
+    cursor: pointer;
+    padding: 0 2px;
+    opacity: 0.7;
+  }
+
+  /* Modal & Menu Overlays */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.65);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 50;
+  }
+
+  .overlay.open {
+    display: flex;
+  }
+
+  .modal {
+    width: 100%;
+    max-width: 320px;
+    background: #1f1f23;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 14px;
+    padding: 16px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+  }
+
+  .modal h3 {
+    font-size: 15px;
+    margin-bottom: 12px;
+    color: #ffffff;
+  }
+
+  .input-field {
+    width: 100%;
+    background: #141417;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 8px;
+    padding: 10px 12px;
+    color: #ffffff;
+    font-size: 13.5px;
+    margin-bottom: 12px;
+    outline: none;
+  }
+
+  .input-field:focus {
+    border-color: #60a5fa;
+  }
+
+  .q-selector {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+
+  .q-opt {
+    background: #141417;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 8px;
+    padding: 8px;
+    font-size: 11px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    color: #d4d4d8;
+  }
+
+  .q-opt.selected[data-q="q1"] { border-color: var(--q1-color); background: rgba(248, 113, 113, 0.15); color: var(--q1-color); }
+  .q-opt.selected[data-q="q2"] { border-color: var(--q2-color); background: rgba(250, 204, 21, 0.15); color: var(--q2-color); }
+  .q-opt.selected[data-q="q3"] { border-color: var(--q3-color); background: rgba(96, 165, 250, 0.15); color: var(--q3-color); }
+  .q-opt.selected[data-q="q4"] { border-color: var(--q4-color); background: rgba(52, 211, 153, 0.15); color: var(--q4-color); }
+
+  .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .btn {
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+  }
+
+  .btn-cancel {
+    background: rgba(255, 255, 255, 0.08);
+    color: #d4d4d8;
+  }
+
+  .btn-save {
+    background: #ffffff;
+    color: #121214;
+  }
+
+  /* Three-dots dropdown menu */
+  .dropdown {
+    position: fixed;
+    top: 44px;
+    right: 12px;
+    background: #232328;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 10px;
+    padding: 4px;
+    display: none;
+    flex-direction: column;
+    min-width: 165px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+    z-index: 40;
+  }
+
+  .dropdown.open {
+    display: flex;
+  }
+
+  .dropdown button {
+    background: transparent;
+    border: none;
+    color: #e4e4e7;
+    text-align: left;
+    padding: 9px 12px;
+    font-size: 12.5px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  .dropdown button:active {
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  .dropdown button.danger {
+    color: #f87171;
+  }
+</style>
+</head>
+<body>
+
+<div class="widget-container">
+  <div class="header">
+    <div class="header-title">Eisenhower Matrix</div>
+    <div class="header-actions">
+      <button class="icon-btn" id="openAddBtn" title="Add Task">+</button>
+      <button class="icon-btn" id="menuBtn" title="Options">&#8942;</button>
+    </div>
+  </div>
+
+  <div class="matrix-grid">
+    <div class="quadrant q1" data-q="q1">
+      <div class="q-header">
+        <span class="q-title">Urgent &amp; Important</span>
+        <button class="q-add-mini" onclick="openAddModal('q1')">+</button>
+      </div>
+      <div class="task-list" id="list-q1"></div>
+    </div>
+
+    <div class="quadrant q2" data-q="q2">
+      <div class="q-header">
+        <span class="q-title">Not Urgent &amp; Important</span>
+        <button class="q-add-mini" onclick="openAddModal('q2')">+</button>
+      </div>
+      <div class="task-list" id="list-q2"></div>
+    </div>
+
+    <div class="quadrant q3" data-q="q3">
+      <div class="q-header">
+        <span class="q-title">Urgent &amp; Unimportant</span>
+        <button class="q-add-mini" onclick="openAddModal('q3')">+</button>
+      </div>
+      <div class="task-list" id="list-q3"></div>
+    </div>
+
+    <div class="quadrant q4" data-q="q4">
+      <div class="q-header">
+        <span class="q-title">Not Urgent &amp; Unimportant</span>
+        <button class="q-add-mini" onclick="openAddModal('q4')">+</button>
+      </div>
+      <div class="task-list" id="list-q4"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Three-dot menu -->
+<div class="dropdown" id="dropdownMenu">
+  <button onclick="clearCompleted()">Clear Completed</button>
+  <button class="danger" onclick="clearAllTasks()">Reset All Tasks</button>
+</div>
+
+<!-- Add / Move Task Modal -->
+<div class="overlay" id="taskModal">
+  <div class="modal">
+    <h3 id="modalTitle">Add Task</h3>
+    <input type="text" id="taskInput" class="input-field" placeholder="Enter task..." autocomplete="off">
+    <div class="q-selector">
+      <button type="button" class="q-opt selected" data-q="q1">Urgent &amp; Important</button>
+      <button type="button" class="q-opt" data-q="q2">Not Urgent &amp; Important</button>
+      <button type="button" class="q-opt" data-q="q3">Urgent &amp; Unimportant</button>
+      <button type="button" class="q-opt" data-q="q4">Not Urgent &amp; Unimportant</button>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-cancel" id="cancelModalBtn">Cancel</button>
+      <button type="button" class="btn btn-save" id="saveTaskBtn">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = 'eisenhower_matrix_tasks_v1';
+  let tasks = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+  let selectedQuadrant = 'q1';
+  let editingTaskId = null;
+
+  const taskModal = document.getElementById('taskModal');
+  const taskInput = document.getElementById('taskInput');
+  const modalTitle = document.getElementById('modalTitle');
+  const dropdownMenu = document.getElementById('dropdownMenu');
+
+  function saveTasks() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+    renderTasks();
+  }
+
+  function renderTasks() {
+    ['q1', 'q2', 'q3', 'q4'].forEach(q => {
+      const container = document.getElementById(`list-${q}`);
+      const qTasks = tasks.filter(t => t.quadrant === q);
+      container.innerHTML = '';
+
+      if (qTasks.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        empty.textContent = 'No Tasks';
+        empty.onclick = () => openAddModal(q);
+        container.appendChild(empty);
+        return;
+      }
+
+      qTasks.forEach(task => {
+        const item = document.createElement('div');
+        item.className = 'task-item' + (task.done ? ' done' : '');
+
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.className = 'task-checkbox';
+        cb.checked = task.done;
+        cb.onchange = () => toggleTask(task.id);
+
+        const span = document.createElement('span');
+        span.className = 'task-text';
+        span.textContent = task.text;
+        span.onclick = () => openEditModal(task);
+
+        const del = document.createElement('button');
+        del.className = 'task-del';
+        del.innerHTML = '&times;';
+        del.onclick = () => deleteTask(task.id);
+
+        item.appendChild(cb);
+        item.appendChild(span);
+        item.appendChild(del);
+        container.appendChild(item);
+      });
+    });
+  }
+
+  function selectQuadrantOption(q) {
+    selectedQuadrant = q;
+    document.querySelectorAll('.q-opt').forEach(btn => {
+      btn.classList.toggle('selected', btn.dataset.q === q);
+    });
+  }
+
+  function openAddModal(defaultQ = 'q1') {
+    editingTaskId = null;
+    modalTitle.textContent = 'New Task';
+    taskInput.value = '';
+    selectQuadrantOption(defaultQ);
+    taskModal.classList.add('open');
+    setTimeout(() => taskInput.focus(), 50);
+  }
+
+  function openEditModal(task) {
+    editingTaskId = task.id;
+    modalTitle.textContent = 'Edit / Move Task';
+    taskInput.value = task.text;
+    selectQuadrantOption(task.quadrant);
+    taskModal.classList.add('open');
+    setTimeout(() => taskInput.focus(), 50);
+  }
+
+  function closeModal() {
+    taskModal.classList.remove('open');
+    editingTaskId = null;
+  }
+
+  function handleSave() {
+    const text = taskInput.value.trim();
+    if (!text) return;
+
+    if (editingTaskId) {
+      tasks = tasks.map(t => t.id === editingTaskId ? { ...t, text, quadrant: selectedQuadrant } : t);
+    } else {
+      tasks.push({
+        id: Date.now().toString(),
+        text,
+        quadrant: selectedQuadrant,
+        done: false
+      });
+    }
+    saveTasks();
+    closeModal();
+  }
+
+  function toggleTask(id) {
+    tasks = tasks.map(t => t.id === id ? { ...t, done: !t.done } : t);
+    saveTasks();
+  }
+
+  function deleteTask(id) {
+    tasks = tasks.filter(t => t.id !== id);
+    saveTasks();
+  }
+
+  function clearCompleted() {
+    tasks = tasks.filter(t => !t.done);
+    dropdownMenu.classList.remove('open');
+    saveTasks();
+  }
+
+  function clearAllTasks() {
+    tasks = [];
+    dropdownMenu.classList.remove('open');
+    saveTasks();
+  }
+
+  document.getElementById('openAddBtn').onclick = () => openAddModal('q1');
+  document.getElementById('cancelModalBtn').onclick = closeModal;
+  document.getElementById('saveTaskBtn').onclick = handleSave;
+
+  taskInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') handleSave();
+    if (e.key === 'Escape') closeModal();
+  });
+
+  document.querySelectorAll('.q-opt').forEach(btn => {
+    btn.onclick = () => selectQuadrantOption(btn.dataset.q);
+  });
+
+  document.getElementById('menuBtn').onclick = (e) => {
+    e.stopPropagation();
+    dropdownMenu.classList.toggle('open');
+  };
+
+  document.addEventListener('click', (e) => {
+    if (!dropdownMenu.contains(e.target)) {
+      dropdownMenu.classList.remove('open');
+    }
+    if (e.target === taskModal) {
+      closeModal();
+    }
+  });
+
+  renderTasks();
+</script>
+</body>
+</html>
